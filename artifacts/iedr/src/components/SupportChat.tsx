@@ -13,7 +13,7 @@ const CHAT_TIMEOUT_MS = 30_000;
 
 const API = "https://registryhub-support.erfan8km.workers.dev";
 
-export default function SupportChat({ english, open, onClose }: Props) {
+export default function SupportChat({ english, open, onClose, pageContext }: Props) {
   const [mode, setMode] = useState<"chat" | "report">("chat");
   const [question, setQuestion] = useState("");
   const [report, setReport] = useState("");
