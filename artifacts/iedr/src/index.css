@@ -156,3 +156,9 @@
 .brand-logo-image{display:block;width:clamp(180px,26vw,270px);max-width:48vw;max-height:78px;height:auto;object-fit:contain;background:#fff;border-radius:7px}
 .paper-brand .brand-logo-image{width:250px;max-height:76px}
 @media(max-width:520px){.brand-logo-image{width:clamp(150px,48vw,190px);max-width:54vw;max-height:64px}.paper-brand .brand-logo-image{width:clamp(150px,48vw,190px);max-height:62px}}
+
+
+/* RegistryHub primary logo sizing: make the brand mark more prominent in both headers. */
+.brand-logo-image{width:clamp(220px,30vw,320px);max-width:52vw;max-height:80px}
+.paper-brand .brand-logo-image{width:300px;max-height:78px}
+@media(max-width:520px){.brand-logo-image{width:clamp(170px,52vw,215px);max-width:58vw;max-height:64px}.paper-brand .brand-logo-image{width:clamp(170px,52vw,215px);max-height:64px}}
