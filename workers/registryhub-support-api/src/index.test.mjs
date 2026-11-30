@@ -853,3 +853,97 @@ test("Google indexing and site navigation questions reach the assistant", async 
     else delete globalThis.caches;
   }
 });
+
+test("current registry page context resolves vague follow-up questions", async () => {
+  const originalFetch = globalThis.fetch;
+  const originalCaches = Object.getOwnPropertyDescriptor(globalThis, "caches");
+  const catalogue = [
+    { slug: "sleep-disorders", fa: "اختلالات خواب", en: "Sleep Disorders", categories: ["sleep"] },
+    { slug: "brain-death", fa: "مرگ مغزی", en: "Brain Death", categories: ["neuro-icu"], descriptionFa: "اطلاعات فرایند اهدای عضو" },
+    { slug: "cancer", fa: "سرطان", en: "Cancer", categories: ["onc"] }
+  ];
+  let modelInput;
+  globalThis.caches = { default: { match: async () => undefined, put: async () => undefined } };
+  globalThis.fetch = async () => new Response(JSON.stringify(catalogue), {
+    status: 200, headers: { "content-type": "application/json" }
+  });
+  const fakeEnv = {
+    ...env, RATE_LIMIT_SALT: "test-only-salt",
+    DB: { prepare() { return { bind() { return this; }, first: async () => ({ request_count: 1 }) }; } },
+    AI: { run: async (_model, input) => {
+      modelInput = input;
+      return { response: { answer: "در صفحه فعلی، رجیستری مرگ مغزی نمایش داده شده است.", registry_slugs: ["brain-death"] } };
+    } }
+  };
+  try {
+    const response = await worker.fetch(new Request("https://support.example/api/chat", {
+      method: "POST",
+      headers: { Origin: env.PUBLIC_ORIGIN, "content-type": "application/json", "CF-Connecting-IP": "192.0.2.111" },
+      body: JSON.stringify({
+        message: "چه متغیرهایی دارد؟",
+        page_context: { view: "registry", slug: "brain-death", provinceId: "razavi-khorasan" }
+      })
+    }), fakeEnv);
+    assert.equal(response.status, 200);
+    const data = await response.json();
+    assert.equal(data.registries[0].slug, "brain-death");
+    const user = modelInput.messages.find((item) => item.role === "user").content;
+    const contextMatch = user.match(/<page_context_json>\n([\s\S]*?)\n<\/page_context_json>/);
+    assert.ok(contextMatch, "expected validated page context in the model prompt");
+    const pageContext = JSON.parse(contextMatch[1]);
+    assert.equal(pageContext.current_registry_slug, "brain-death");
+    const catalogueMatch = user.match(/<catalogue_data_json>\n([\s\S]*?)\n<\/catalogue_data_json>/);
+    assert.ok(catalogueMatch);
+    assert.equal(JSON.parse(catalogueMatch[1])[0].slug, "brain-death", "the current registry should be the first catalogue record supplied");
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (originalCaches) Object.defineProperty(globalThis, "caches", originalCaches);
+    else delete globalThis.caches;
+  }
+});
+
+test("current clinical category context includes only matching category records first", async () => {
+  const originalFetch = globalThis.fetch;
+  const originalCaches = Object.getOwnPropertyDescriptor(globalThis, "caches");
+  const catalogue = [
+    { slug: "sleep-disorders", fa: "اختلالات خواب", en: "Sleep Disorders", categories: ["sleep"], province: "razavi-khorasan" },
+    { slug: "brain-death", fa: "مرگ مغزی", en: "Brain Death", categories: ["neuro-icu"], province: "razavi-khorasan" },
+    { slug: "cancer", fa: "سرطان", en: "Cancer", categories: ["onc"], province: "razavi-khorasan" }
+  ];
+  let promptText = "";
+  globalThis.caches = { default: { match: async () => undefined, put: async () => undefined } };
+  globalThis.fetch = async () => new Response(JSON.stringify(catalogue), {
+    status: 200, headers: { "content-type": "application/json" }
+  });
+  const fakeEnv = {
+    ...env, RATE_LIMIT_SALT: "test-only-salt",
+    DB: { prepare() { return { bind() { return this; }, first: async () => ({ request_count: 1 }) }; } },
+    AI: { run: async (_model, input) => {
+      promptText = input.messages.find((item) => item.role === "user").content;
+      return { response: { answer: "در این حوزه رجیستری مرگ مغزی وجود دارد.", registry_slugs: ["brain-death"] } };
+    } }
+  };
+  try {
+    const response = await worker.fetch(new Request("https://support.example/api/chat", {
+      method: "POST",
+      headers: { Origin: env.PUBLIC_ORIGIN, "content-type": "application/json", "CF-Connecting-IP": "192.0.2.112" },
+      body: JSON.stringify({
+        message: "این حوزه چه رجیستری‌هایی دارد؟",
+        page_context: { view: "category", slug: "neuro-icu", provinceId: "razavi-khorasan" }
+      })
+    }), fakeEnv);
+    assert.equal(response.status, 200);
+    const user = promptText;
+    const match = user.match(/<catalogue_data_json>\n([\s\S]*?)\n<\/catalogue_data_json>/);
+    assert.ok(match);
+    const records = JSON.parse(match[1]);
+    assert.equal(records[0].slug, "brain-death");
+    assert.equal(records.some((record) => record.slug === "cancer" && records.indexOf(record) === 0), false);
+    assert.match(user, /"category_id":"neuro-icu"/);
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (originalCaches) Object.defineProperty(globalThis, "caches", originalCaches);
+    else delete globalThis.caches;
+  }
+});
+
