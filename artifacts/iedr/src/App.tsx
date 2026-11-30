@@ -366,7 +366,7 @@ function App() {
           <div className="about-dialog-footer"><span>{english ? "Bilingual registry directory" : "فهرست دوزبانه رجیستری‌ها"}</span></div>
         </section>
       </div>}
-      <SupportChat english={english} open={supportOpen} onClose={() => setSupportOpen(false)} />
+      <SupportChat english={english} open={supportOpen} onClose={() => setSupportOpen(false)} pageContext={{ view: route.view, slug: route.slug, provinceId: route.provinceId }} />
     </main>
   );
 }
