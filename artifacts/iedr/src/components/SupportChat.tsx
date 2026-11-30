@@ -5,7 +5,8 @@ import { MessageCircle, Send, X, ExternalLink, LoaderCircle, Flag, Trash2 } from
 
 type RegistryLink = { slug: string; name_fa: string; name_en: string; official_url?: string };
 type ChatMessage = { role: "user" | "assistant"; content: string; registries?: RegistryLink[] };
-type Props = { english: boolean; open: boolean; onClose: () => void };
+type PageContext = { view: "globe" | "provinces" | "categories" | "category" | "registry"; slug?: string; provinceId?: string };
+type Props = { english: boolean; open: boolean; onClose: () => void; pageContext: PageContext };
 
 const HISTORY_LIMIT = 6;
 const CHAT_TIMEOUT_MS = 30_000;
@@ -39,7 +40,7 @@ export default function SupportChat({ english, open, onClose }: Props) {
       const response = await fetch(API + "/api/chat", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ message, history }),
+        body: JSON.stringify({ message, history, page_context: pageContext }),
         signal: controller.signal
       });
 
