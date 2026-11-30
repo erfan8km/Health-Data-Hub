@@ -153,6 +153,6 @@
 
 /* Official RegistryHub wordmark (favicon remains a separate asset) */
 .brand-lockup,.paper-brand{gap:0}
-.brand-logo-image{display:block;width:clamp(150px,22vw,220px);max-width:44vw;max-height:70px;height:auto;object-fit:contain;background:#fff;border-radius:7px}
-.paper-brand .brand-logo-image{width:210px;max-height:68px}
-@media(max-width:520px){.brand-logo-image{width:clamp(132px,42vw,174px);max-width:46vw;max-height:58px}.paper-brand .brand-logo-image{width:clamp(132px,42vw,174px);max-height:56px}}
+.brand-logo-image{display:block;width:clamp(180px,26vw,270px);max-width:48vw;max-height:78px;height:auto;object-fit:contain;background:#fff;border-radius:7px}
+.paper-brand .brand-logo-image{width:250px;max-height:76px}
+@media(max-width:520px){.brand-logo-image{width:clamp(150px,48vw,190px);max-width:54vw;max-height:64px}.paper-brand .brand-logo-image{width:clamp(150px,48vw,190px);max-height:62px}}
